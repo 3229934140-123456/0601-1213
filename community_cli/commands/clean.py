@@ -82,6 +82,8 @@ def clean(clean_type, similarity, delete, circle, days):
         expired_activities = []
         
         for activity in store.activities.values():
+            if target_circle and activity.circle_id != target_circle:
+                continue
             if activity.end_time < cutoff and activity.status == "active":
                 expired_activities.append({
                     "type": "expired_activity",
@@ -120,6 +122,8 @@ def clean(clean_type, similarity, delete, circle, days):
         invalid_invitations = []
         
         for inv in store.invitations.values():
+            if target_circle and inv.circle_id != target_circle:
+                continue
             if inv.status == "expired":
                 invalid_invitations.append({"type": "invalid_invite", "invitation": inv, "reason": "已过期"})
             elif inv.status == "invalid":

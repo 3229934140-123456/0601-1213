@@ -15,7 +15,7 @@ console = Console()
 @click.option("--username", "-n", multiple=True, help="用户名,可重复指定")
 @click.option("--hours", "-h", type=int, help="禁言时长(小时)")
 @click.option("--days", "-d", type=int, help="禁言时长(天)")
-@click.option("--reason", "-r", prompt=True, help="禁言原因")
+@click.option("--reason", "-r", default="", help="禁言原因")
 @click.option("--unmute", is_flag=True, help="取消禁言")
 @click.option("--list", "-l", "list_muted", is_flag=True, help="列出当前被禁言的用户")
 def mute(user_id, username, hours, days, reason, unmute, list_muted):
@@ -69,6 +69,9 @@ def mute(user_id, username, hours, days, reason, unmute, list_muted):
     if not unmute and not hours and not days:
         rprint("[yellow]⚠ 请指定禁言时长 (--hours 或 --days)[/yellow]")
         return
+    
+    if not unmute and not reason:
+        reason = click.prompt("禁言原因")
     
     target_users = []
     

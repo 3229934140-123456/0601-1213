@@ -14,6 +14,7 @@ from .commands.export import export
 from .commands.notice import notice
 from .commands.clean import clean
 from .commands.stat import stat
+from .commands.review import review
 from .config import ConfigManager
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
@@ -31,17 +32,18 @@ console = Console()
 def main(ctx):
     """社区管理员命令行工具 - 批量整理群组内容
     
-    提供 9 个核心命令:
+    提供 10 个核心命令:
     \b
     * login   绑定账号和选择社区
     * scan    扫描新帖、评论、举报
     * tag     按关键词给话题打标签
     * pin     批量置顶或取消精华
     * mute    对成员限时禁言并写原因
-    * export  导出成员、活跃度和违规记录
-    * notice  向指定圈子发送公告预览
+    * export  导出成员、活跃度和违规记录(支持报表模式)
+    * notice  公告管理:发送、草稿箱、发送记录
     * clean   查找重复帖、过期活动和无效邀请
     * stat    输出互动趋势、热门作者和待处理清单
+    * review  交互式审核队列,汇总待处理项并逐条审核
     """
     if ctx.invoked_subcommand is None:
         config_mgr = ConfigManager()
@@ -69,6 +71,7 @@ main.add_command(export)
 main.add_command(notice)
 main.add_command(clean)
 main.add_command(stat)
+main.add_command(review)
 
 
 if __name__ == "__main__":

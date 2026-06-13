@@ -43,6 +43,44 @@ def stat(days, top, circle, trend, authors, pending):
     
     circle_name = store.circles.get(target_circle, target_circle) if target_circle else "所有社区"
     
+    total_posts = len(relevant_posts)
+    total_comments = len(relevant_comments)
+    total_likes = sum(p.like_count for p in relevant_posts) + sum(c.like_count for c in relevant_comments)
+    
+    author_stats = defaultdict(lambda: {"posts": 0, "comments": 0, "likes": 0, "score": 0})
+    for post in relevant_posts:
+        stats = author_stats[post.author_id]
+        stats["posts"] += 1
+        stats["likes"] += post.like_count
+        stats["score"] += post.like_count * 2 + post.comment_count * 3
+    for comment in relevant_comments:
+        stats = author_stats[comment.author_id]
+        stats["comments"] += 1
+        stats["likes"] += comment.like_count
+        stats["score"] += comment.like_count
+    
+    pending_reports = store.get_reports_pending()
+    if target_circle:
+        filtered_reports = []
+        for r in pending_reports:
+            if r.target_type == "post":
+                p = store.posts.get(r.target_id)
+                if p and p.circle_id == target_circle:
+                    filtered_reports.append(r)
+            elif r.target_type == "comment":
+                c = store.comments.get(r.target_id)
+                if c:
+                    p = store.posts.get(c.post_id)
+                    if p and p.circle_id == target_circle:
+                        filtered_reports.append(r)
+            else:
+                filtered_reports.append(r)
+        pending_reports = filtered_reports
+    
+    pending_posts = [p for p in store.posts.values() if p.status == "reported" and (not target_circle or p.circle_id == target_circle)]
+    muted_users = [u for u in store.users.values() if u.is_muted]
+    new_users = [u for u in store.users.values() if u.join_date >= (now - timedelta(days=7)).isoformat()]
+    
     header = Panel.fit(
         f"[bold]社区运营统计[/bold]\n\n"
         f"社区: [cyan]{circle_name}[/cyan]\n"
@@ -100,9 +138,6 @@ def stat(days, top, circle, trend, authors, pending):
         
         console.print(trend_table)
         
-        total_posts = len(relevant_posts)
-        total_comments = len(relevant_comments)
-        total_likes = sum(p.like_count for p in relevant_posts) + sum(c.like_count for c in relevant_comments)
         avg_daily_posts = total_posts / max(days, 1)
         avg_daily_comments = total_comments / max(days, 1)
         
@@ -121,20 +156,6 @@ def stat(days, top, circle, trend, authors, pending):
         console.print()
         rprint(f"[bold magenta]🏆 热门作者 Top {top}[/bold magenta]")
         
-        author_stats = defaultdict(lambda: {"posts": 0, "comments": 0, "likes": 0, "score": 0})
-        
-        for post in relevant_posts:
-            stats = author_stats[post.author_id]
-            stats["posts"] += 1
-            stats["likes"] += post.like_count
-            stats["score"] += post.like_count * 2 + post.comment_count * 3
-        
-        for comment in relevant_comments:
-            stats = author_stats[comment.author_id]
-            stats["comments"] += 1
-            stats["likes"] += comment.like_count
-            stats["score"] += comment.like_count
-        
         sorted_authors = sorted(author_stats.items(), key=lambda x: x[1]["score"], reverse=True)[:top]
         
         author_table = Table(show_lines=True)
@@ -145,7 +166,7 @@ def stat(days, top, circle, trend, authors, pending):
         author_table.add_column("获赞", justify="right", style="red")
         author_table.add_column("影响力", justify="right", style="yellow")
         
-        medals = ["🥇", "🥈", "🥉"] + [f"#{i}" for i in range(4, top + 1)]
+        medals = ["1st", "2nd", "3rd"] + [f"#{i}" for i in range(4, top + 1)]
         
         for idx, (author_id, stats) in enumerate(sorted_authors):
             user = store.users.get(author_id)
@@ -161,11 +182,6 @@ def stat(days, top, circle, trend, authors, pending):
     if show_all or pending:
         console.print()
         rprint("[bold magenta]📋 待处理清单[/bold magenta]")
-        
-        pending_reports = store.get_reports_pending()
-        pending_posts = [p for p in store.posts.values() if p.status == "reported"]
-        new_users = [u for u in store.users.values() if u.join_date >= (now - timedelta(days=7)).isoformat()]
-        muted_users = [u for u in store.users.values() if u.is_muted]
         
         pending_table = Table(show_lines=True)
         pending_table.add_column("类型", style="cyan")
